@@ -9,7 +9,7 @@ $search_dir = '..';//starting directory
 $recursive = true;//should it search recursively or not
 define('SIDE_CHARS', 15);
 $file_count = 0;
-$search_term = mb_strtolower($_GET['s'], 'UTF-8');
+$search_term = mb_strtolower(strip_tags($_GET['s']), 'UTF-8');
 
 if ($search_term == "?s=") {
   $search_term = "";
@@ -19,12 +19,13 @@ $search_term = preg_replace('/^\/$/', '"/"', $search_term);
 $search_term = preg_replace('/\+/', ' ', $search_term);
 $search_term_length = strlen($search_term);
 if (isset($_GET['liveCount'])){
-  $search_live_count = $_GET['liveCount'];
+  $search_live_count = intval($_GET['liveCount']);
 }
 $final_result = array();
 
-$search_filter_init = $_GET['filter'];
-$search_filter = preg_replace("/\*/", ".*", $search_filter_init);
+$search_filter_init = isset($_GET['filter']) ? $_GET['filter'] : '';
+$search_filter = preg_quote($search_filter_init, '/');
+$search_filter = str_replace('\*', '.*', $search_filter);
 $search_template = preg_replace('/\+/', ' ', $_GET['template']);
 preg_match_all("/\#\{((?!title|href|token|count)[a-z]*)\}/", $search_template, $template_tokens);
 $template_tokens = $template_tokens[1];
@@ -37,7 +38,7 @@ foreach ($files as $file) {
     continue;
   }
 
-  if (!preg_match("/" . $search_filter . "/", $file)) {
+  if ($search_filter !== '' && !preg_match("/" . $search_filter . "/", $file)) {
     continue;
   }
 
@@ -80,8 +81,9 @@ foreach ($files as $file) {
 
       $pos_start = $pos - $side_chars;
       $str = substr($clean_content, $pos_start, $pos_end);
-      $result = preg_replace('#' . $search_term . '#ui', '<span class="search">\0</span>', $str);
-      //$result = preg_replace('#'.$search_term.'#ui', '<span class="search">'.$search_term.'</span>', $str);
+      $escaped_str = htmlspecialchars($str, ENT_QUOTES, 'UTF-8');
+      $escaped_term = htmlspecialchars($search_term, ENT_QUOTES, 'UTF-8');
+      $result = preg_replace('#' . preg_quote($search_term, '#') . '#ui', '<span class="search">\0</span>', $escaped_str);
       $final_result[$file_count]['search_result'][] = $result;
 
     }
@@ -144,14 +146,14 @@ if ($file_count > 0) {
       }
 
       if ($match_count == 0) {
-        echo '<li><div class="search-error">No results found for "<span class="search">' . $search_term . '</span>"<div/></li>';
+        echo '<li><div class="search-error">No results found for "<span class="search">' . htmlspecialchars($search_term, ENT_QUOTES, 'UTF-8') . '</span>"<div/></li>';
       }
       ?>
       <?php
       if (isset($_GET['liveSearch']) and $_GET['liveSearch'] != "" and $match_count != 0) {
         ?>
         <li class="search-list-item-all">
-          <a href='search-results.html?s=<?php echo $_GET['s']; ?>&amp;filter=<?php echo $search_filter_init; ?>'  class="search-submit">
+          <a href='search-results.html?s=<?php echo htmlspecialchars($_GET['s'], ENT_QUOTES, 'UTF-8'); ?>&amp;filter=<?php echo htmlspecialchars($search_filter_init, ENT_QUOTES, 'UTF-8'); ?>'  class="search-submit">
             <?php
             echo "See other ";
             echo $sum_of_results;
@@ -208,7 +210,7 @@ function strpos_recursive($haystack, $needle, $offset = 0, &$results = array())
   if ($offset === false) {
     return $results;
   } else {
-    $pattern = '/' . $needle . '/ui';
+    $pattern = '/' . preg_quote($needle, '/') . '/ui';
     preg_match_all($pattern, $haystack, $results, PREG_OFFSET_CAPTURE);
     return $results;
   }

@@ -2,10 +2,10 @@
 // Initiate the autoloader.
 require_once 'ReCaptcha/autoload.php';
 
-// Register You API keys at https://www.google.com/recaptcha/admin
-// And write it here
-$siteKey = '6LfZlSETAAAAAC5VW4R4tQP8Am_to4bM3dddxkEt';
-$secret = '6LfZlSETAAAAAOi4lh7GHcSOO0pbXnAMJRhnsr7O';
+// Register your API keys at https://www.google.com/recaptcha/admin
+// Set RECAPTCHA_SITE_KEY and RECAPTCHA_SECRET_KEY as environment variables
+$siteKey = getenv('RECAPTCHA_SITE_KEY') ?: '';
+$secret  = getenv('RECAPTCHA_SECRET_KEY') ?: '';
 
 // reCAPTCHA supported 40+ languages listed here: https://developers.google.com/recaptcha/docs/language
 $lang = 'en';
