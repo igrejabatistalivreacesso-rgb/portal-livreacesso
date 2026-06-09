@@ -17,12 +17,6 @@ try {
     }
 
     function getRemoteIPAddress() {
-        if (!empty($_SERVER['HTTP_CLIENT_IP'])) {
-            return $_SERVER['HTTP_CLIENT_IP'];
-
-        } else if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-            return $_SERVER['HTTP_X_FORWARDED_FOR'];
-        }
         return $_SERVER['REMOTE_ADDR'];
     }
 
@@ -54,14 +48,14 @@ try {
     if (isset($_POST['email'])) {
         $template = str_replace(
             array("<!-- #{FromState} -->", "<!-- #{FromEmail} -->"),
-            array("Email:", $_POST['email']),
+            array("Email:", htmlspecialchars($_POST['email'], ENT_QUOTES, 'UTF-8')),
             $template);
     }
 
     if (isset($_POST['message'])) {
         $template = str_replace(
             array("<!-- #{MessageState} -->", "<!-- #{MessageDescription} -->"),
-            array("Message:", $_POST['message']),
+            array("Message:", htmlspecialchars($_POST['message'], ENT_QUOTES, 'UTF-8')),
             $template);
     }
 
@@ -70,7 +64,7 @@ try {
         if ($key != "counter" && $key != "email" && $key != "message" && $key != "form-type" && $key != "g-recaptcha-response" && !empty($value)){
             $info = str_replace(
                 array("<!-- #{BeginInfo} -->", "<!-- #{InfoState} -->", "<!-- #{InfoDescription} -->"),
-                array("", ucfirst($key) . ':', $value),
+                array("", htmlspecialchars(ucfirst($key), ENT_QUOTES, 'UTF-8') . ':', htmlspecialchars($value, ENT_QUOTES, 'UTF-8')),
                 $tmp[0][0]);
 
             $template = str_replace("<!-- #{EndInfo} -->", $info, $template);
@@ -119,12 +113,21 @@ try {
     # Attach file
     if (isset($_FILES['file']) &&
         $_FILES['file']['error'] == UPLOAD_ERR_OK) {
-        $mail->AddAttachment($_FILES['file']['tmp_name'],
-            $_FILES['file']['name']);
+        $allowedTypes = array('image/jpeg', 'image/png', 'image/gif', 'application/pdf',
+            'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'text/plain');
+        $maxSize = 5 * 1024 * 1024; // 5 MB
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mimeType = finfo_file($finfo, $_FILES['file']['tmp_name']);
+        finfo_close($finfo);
+        if (in_array($mimeType, $allowedTypes) && $_FILES['file']['size'] <= $maxSize) {
+            $mail->AddAttachment($_FILES['file']['tmp_name'],
+                basename($_FILES['file']['name']));
+        }
     }
 
     if (isset($_POST['name'])){
-        $mail->FromName = $_POST['name'];
+        $mail->FromName = preg_replace('/[\r\n]/', '', $_POST['name']);
     }else{
         $mail->FromName = "Site Visitor";
     }
