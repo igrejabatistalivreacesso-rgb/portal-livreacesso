@@ -1,7 +1,15 @@
 <?php
 
 $formConfigFile = file_get_contents("rd-mailform.config.json");
+if ($formConfigFile === false) {
+    error_log('rd-mailform: Unable to read configuration file rd-mailform.config.json');
+    die('MF255');
+}
 $formConfig = json_decode($formConfigFile, true);
+if ($formConfig === null) {
+    error_log('rd-mailform: Invalid JSON in configuration file: ' . json_last_error_msg());
+    die('MF255');
+}
 
 date_default_timezone_set('Etc/UTC');
 
@@ -31,6 +39,10 @@ try {
     }
 
     $template = file_get_contents('rd-mailform.tpl');
+    if ($template === false) {
+        error_log('rd-mailform: Unable to read email template file rd-mailform.tpl');
+        die('MF255');
+    }
 
     if (isset($_POST['form-type'])) {
         switch ($_POST['form-type']){
@@ -136,11 +148,16 @@ try {
     $mail->CharSet = 'utf-8';
     $mail->Subject = $subject;
     $mail->MsgHTML($template);
-    $mail->send();
+    if (!$mail->send()) {
+        error_log('rd-mailform: PHPMailer send failed: ' . $mail->ErrorInfo);
+        die('MF254');
+    }
 
     die('MF000');
 } catch (phpmailerException $e) {
+    error_log('rd-mailform: PHPMailer exception: ' . $e->getMessage());
     die('MF254');
 } catch (Exception $e) {
+    error_log('rd-mailform: Unexpected exception: ' . $e->getMessage());
     die('MF255');
 }
