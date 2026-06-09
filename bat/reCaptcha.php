@@ -26,9 +26,12 @@ elseif (isset($_POST['g-recaptcha-response'])):
     // If the response is a success, that's it!
     die('CPT000');
   else:
-    // Something wrong
+    error_log('reCaptcha verification failed. Error codes: ' . implode(', ', $resp->getErrorCodes()));
     die('CPT002');
   endif;
 
+else:
+  error_log('reCaptcha: missing g-recaptcha-response in POST data');
+  die('CPT002');
 endif;
 ?>

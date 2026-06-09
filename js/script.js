@@ -336,6 +336,7 @@
 					try {
 						return JSON.parse(c.attr("data-nav-text"));
 					} catch (e) {
+						console.warn('Owl Carousel: invalid JSON in data-nav-text attribute', e.message);
 						return [];
 					}
 				}(),
@@ -343,6 +344,7 @@
 					try {
 						return JSON.parse(c.attr("data-nav-class"));
 					} catch (e) {
+						console.warn('Owl Carousel: invalid JSON in data-nav-class attribute', e.message);
 						return ['owl-prev', 'owl-next'];
 					}
 				}()
@@ -524,6 +526,8 @@
 								parseFloat(latitude),
 								parseFloat(longitude)
 						), marker, map)
+					} else {
+						console.error('Google Maps geocoder failed for "' + str + '": ' + status);
 					}
 				})
 			}
@@ -1215,20 +1219,32 @@
 								})
 								.done(function (responceCode) {
 									if (responceCode !== 'CPT000') {
+										var errorMsg = captchaMsg[responceCode] || 'Captcha verification failed';
 										if (output.hasClass("snackbars")) {
-											output.html('<p><span class="icon text-middle mdi mdi-check icon-xxs"></span><span>' + captchaMsg[responceCode] + '</span></p>')
+											output.html('<p><span class="icon text-middle mdi mdi-check icon-xxs"></span><span>' + errorMsg + '</span></p>')
 
 											setTimeout(function () {
 												output.removeClass("active");
 											}, 3500);
 
-											captchaFlag = false;
 										} else {
-											output.html(captchaMsg[responceCode]);
+											output.html(errorMsg);
 										}
 
+										captchaFlag = false;
 										output.addClass("active");
 									}
+								})
+								.fail(function (jqXHR, textStatus) {
+									console.error('reCaptcha verification request failed:', textStatus);
+									var errorMsg = 'Captcha verification failed. Please try again.';
+									if (output.hasClass("snackbars")) {
+										output.html('<p><span class="icon text-middle mdi mdi-alert-outline icon-xxs"></span><span>' + errorMsg + '</span></p>');
+									} else {
+										output.html(errorMsg);
+									}
+									captchaFlag = false;
+									output.addClass("active");
 								});
 							}
 
@@ -1246,14 +1262,21 @@
 							return false;
 						}
 					},
-					error:        function (result) {
+					error:        function (jqXHR, textStatus, errorThrown) {
 						if (isNoviBuilder)
 							return;
 
 						var output = $("#" + $(plugins.rdMailForm[this.extraData.counter]).attr("data-form-output")),
 								form = $(plugins.rdMailForm[this.extraData.counter]);
 
-						output.text(msg[result]);
+						console.error('Mail form submission failed:', textStatus, errorThrown);
+						var errorMsg = msg['MF255'];
+						if (output.hasClass("snackbars")) {
+							output.html('<p><span class="icon icon-xxs mdi mdi-alert-outline text-middle"></span><span>' + errorMsg + '</span></p>');
+						} else {
+							output.text(errorMsg);
+						}
+						output.addClass("active error");
 						form.removeClass('form-in-process');
 
 						if (formHasCaptcha) {
